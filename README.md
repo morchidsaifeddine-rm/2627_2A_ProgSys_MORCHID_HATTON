@@ -134,7 +134,7 @@ $
 - Une commande introuvable renvoie le code 1 et affiche une durée proche de
   0 ms, car l'échec du `exec` est quasi immédiat.
 
-## Question 6 : Exécution de commandes avec arguments
+question 6)
 
 ### Objectif
 Permettre de lancer des commandes qui prennent des arguments, comme
@@ -147,27 +147,6 @@ enseash [exit:0|3ms] % ls -l
 ...
 ```
 
-### Principe
-- Jusqu'à la question 5, la ligne saisie était passée telle quelle à `execlp`,
-  donc `ls -l` était cherché comme un programme nommé « ls -l ». Il faut
-  maintenant **découper la ligne en mots**.
-- La fonction `parse_command` parcourt la ligne : elle saute les espaces,
-  repère le début de chaque mot, puis remplace l'espace qui suit par un `\0`
-  pour terminer ce mot. Les pointeurs vers les mots sont rangés dans un tableau
-  `arguments[]`. La ligne est découpée sur place, sans copie.
-- Le tableau se termine par `NULL` : c'est ce qui indique à `exec` où s'arrête
-  la liste d'arguments. Pour `ls -l /tmp`, on obtient
-  `{"ls", "-l", "/tmp", NULL}`.
-- `execlp` est remplacé par `execvp(arguments[0], arguments)`, qui prend un
-  tableau d'arguments déjà construit et cherche le programme dans le `PATH`.
-- Plusieurs espaces consécutifs sont acceptés, et le nombre d'arguments est
-  limité par la constante `MAX_ARGUMENTS` (128) : au-delà, une erreur est
-  affichée.
-- La commande `exit` est maintenant testée **après** le découpage, sur
-  `arguments[0]` avec un seul mot. `exit` quitte donc le shell, alors que
-  `exit foo` est traité comme une commande normale.
-
-### Extraits de code
 
 Découpage de la ligne :
 ```c
@@ -193,27 +172,23 @@ Exécution dans le fils :
 ```c
 execvp(arguments[0], arguments);
 ```
+### Principe
+- Jusqu'à la question 5, la ligne saisie était passée telle quelle à `execlp`,
+  donc `ls -l` était cherché comme un programme nommé « ls -l ». Il faut
+  maintenant **découper la ligne en mots**.
+- La fonction `parse_command` parcourt la ligne : elle saute les espaces,
+  repère le début de chaque mot, puis remplace l'espace qui suit par un `\0`
+  pour terminer ce mot. Les pointeurs vers les mots sont rangés dans un tableau
+  `arguments[]`. La ligne est découpée sur place, sans copie.
+- Le tableau se termine par `NULL` : c'est ce qui indique à `exec` où s'arrête
+  la liste d'arguments. Pour `ls -l /tmp`, on obtient
+  `{"ls", "-l", "/tmp", NULL}`.
+- `execlp` est remplacé par `execvp(arguments[0], arguments)`, qui prend un
+  tableau d'arguments déjà construit et cherche le programme dans le `PATH`.
+- Plusieurs espaces consécutifs sont acceptés, et le nombre d'arguments est
+  limité par la constante `MAX_ARGUMENTS` (128) : au-delà, une erreur est
+  affichée.
+- La commande `exit` est maintenant testée **après** le découpage, sur
+  `arguments[0]` avec un seul mot. `exit` quitte donc le shell, alors que
+  `exit foo` est traité comme une commande normale.
 
-### Test
-```
-$ ./enseash
-Bienvenue dans le Shell ENSEA.
-Pour quitter, tapez 'exit'.
-enseash % ls -l /tmp
-...
-enseash [exit:0|2ms] % echo   bonjour   le monde
-bonjour le monde
-enseash [exit:0|2ms] % sleep 2
-enseash [exit:0|2001ms] % abcdef x
-Error: command execution failed.
-enseash [exit:1|0ms] % exit
-Bye bye...
-$
-```
-
-### Remarques
-- Avec `sleep 2`, la durée affichée est proche de 2000 ms, ce qui confirme que
-  la mesure de la question 5 fonctionne avec des commandes longues.
-- Une ligne vide ou ne contenant que des espaces ne lance aucun processus.
-- Une commande introuvable est signalée sur `stderr`, et le prompt suivant
-  affiche le code 1.
