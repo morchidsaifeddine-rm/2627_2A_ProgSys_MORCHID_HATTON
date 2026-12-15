@@ -72,10 +72,6 @@ enseash % exit
 Bye bye...
 $
 ```
-Avec `<ctrl>+d` au prompt, le résultat est identique (un retour à la ligne est
-affiché avant `Bye bye...` pour ne pas le coller au prompt). 
-
- 
 
  
 
