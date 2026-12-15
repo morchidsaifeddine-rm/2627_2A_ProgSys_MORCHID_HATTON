@@ -111,11 +111,14 @@ write_text(STDOUT_FILENO, "|");
 write_number(last->elapsed_ms);
 write_text(STDOUT_FILENO, "ms] % ");
 
+
+
+
 Question 6)
 
 
 
-### Extraits de code
+
 
 Découpage de la ligne :
 ```c
