@@ -61,17 +61,7 @@ return write_text(STDOUT_FILENO, BYE_MESSAGE);
 `sizeof("exit")` vaut 5 (4 lettres + `\0`), ce qui impose une égalité exacte :
 `exitabc` n'est donc pas pris pour `exit`.
 
-### Test
-```
-$ ./enseash
-Bienvenue dans le Shell ENSEA.
-Pour quitter, tapez 'exit'.
-enseash % date
-Tue Dec 15 09:00:51 CET 2026
-enseash % exit
-Bye bye...
-$
-```
+
 
 
 Question 4) 
@@ -120,5 +110,51 @@ Affichage dans `display_prompt` :
 write_text(STDOUT_FILENO, "|");
 write_number(last->elapsed_ms);
 write_text(STDOUT_FILENO, "ms] % ");
- 
- 
+
+Question 6)
+
+
+
+### Extraits de code
+
+Découpage de la ligne :
+```c
+while (*line != '\0') {
+    while (isspace((unsigned char)*line))
+        line++;
+
+    if (*line == '\0')
+        break;
+
+    arguments[count++] = line;      /* début d'un mot */
+
+    while (*line != '\0' && !isspace((unsigned char)*line))
+        line++;
+
+    if (*line != '\0')
+        *line++ = '\0';             /* fin du mot */
+}
+arguments[count] = NULL;
+```
+
+Exécution dans le fils :
+```c
+execvp(arguments[0], arguments);
+```
+
+### Test
+```
+$ ./enseash
+Bienvenue dans le Shell ENSEA.
+Pour quitter, tapez 'exit'.
+enseash % ls -l /tmp
+...
+enseash [exit:0|2ms] % echo   bonjour   le monde
+bonjour le monde
+enseash [exit:0|2ms] % sleep 2
+enseash [exit:0|2001ms] % abcdef x
+Error: command execution failed.
+enseash [exit:1|0ms] % exit
+Bye bye...
+$
+```
