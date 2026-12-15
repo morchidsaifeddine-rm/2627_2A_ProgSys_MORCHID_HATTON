@@ -73,6 +73,26 @@ Bye bye...
 $
 ```
 
+
+Question 4) 
+
+waitpid(pid, &status, 0) remplit un entier status avec la façon dont le fils a fini. Avant, on passait NULL.
+On lit ce status avec des macros :
+WIFEXITED puis WEXITSTATUS : fin normale;
+WIFSIGNALED puis WTERMSIG : fin par signal et son numéro.
+On garde ce résultat dans une structure CommandResult.
+write_number convertit le nombre en texte à la main.
+
+127 : commande introuvable 
+126 : commande trouvée mais impossible à lancer.
+on avait déterminé ces valeurs dans le début de notre coe.
+
+
+Question 5) 
+
+
+
+
  
 
  
