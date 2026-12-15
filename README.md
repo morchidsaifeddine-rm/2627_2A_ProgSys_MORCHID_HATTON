@@ -24,7 +24,56 @@ La ligne qui suit ne s'execute que si exec échoue
 
 Waitpid dit au père d'attendre que le fils ait finit en renseignant le pid du fils  
 
- 
+
+question 3)
+exit : c'est une commande interne du shell, pas un programme externe.
+  On la compare à la ligne saisie avant tout `fork` : si elle correspond,
+  on sort de la boucle principale sans créer de processus fils.
+ctrl+d : ce n'est pas un caractère reçu, mais une fin d'entrée (EOF).
+  L'appel système `read` renvoie alors `0`. `read_command` renvoie dans ce cas
+  `READ_EOF` quand aucun caractère n'a été saisi sur la ligne.
+- Les deux cas aboutissent au même endroit, après la boucle : le message
+  `Bye bye...` n'est écrit qu'une seule fois.
+
+
+Détection de la fin d'entrée dans le  `read_command` :
+```c
+if (count == 0) {
+    if (length == 0 && !overflow)
+        return READ_EOF;
+    break;
+}
+```
+
+Traitement dans `shell_loop` :
+```c
+if (result == READ_EOF) {
+    if (write_text(STDOUT_FILENO, "\n") == -1)
+        return -1;
+    break;
+}
+
+if (strncmp(command, "exit", sizeof("exit")) == 0)
+    break;
+...
+return write_text(STDOUT_FILENO, BYE_MESSAGE);
+```
+`sizeof("exit")` vaut 5 (4 lettres + `\0`), ce qui impose une égalité exacte :
+`exitabc` n'est donc pas pris pour `exit`.
+
+### Test
+```
+$ ./enseash
+Bienvenue dans le Shell ENSEA.
+Pour quitter, tapez 'exit'.
+enseash % date
+Tue Dec 15 09:00:51 CET 2026
+enseash % exit
+Bye bye...
+$
+```
+Avec `<ctrl>+d` au prompt, le résultat est identique (un retour à la ligne est
+affiché avant `Bye bye...` pour ne pas le coller au prompt). 
 
  
 
