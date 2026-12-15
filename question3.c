@@ -1,0 +1,190 @@
+#define _POSIX_C_SOURCE 200809L
+#include <errno.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+
+#define BUFFER_SIZE 1024
+#define EXEC_NOT_FOUND 127
+#define EXEC_CANNOT_RUN 126
+
+static const char WELCOME_MESSAGE[] =
+    "Bienvenue dans le Shell ENSEA.\n"
+    "Pour quitter, tapez 'exit'.\n";
+
+static const char PROMPT[] = "enseash % ";
+static const char BYE_MESSAGE[] = "Bye bye...\n";
+
+enum ReadResult {
+    READ_FAILED = -1,
+    READ_EOF,
+    READ_OK,
+    READ_TOO_LONG
+};
+
+/* A single write may not send the whole message. */
+static int write_message(int fd, const char *message, size_t length)
+{
+    while (length > 0) {
+        ssize_t written = write(fd, message, length);
+
+        if (written == -1 && errno == EINTR)
+            continue;
+
+        if (written <= 0)
+            return -1;
+
+        message += written;
+        length -= (size_t)written;
+    }
+
+    return 0;
+}
+
+static int write_text(int fd, const char *text)
+{
+    return write_message(fd, text, strnlen(text, BUFFER_SIZE));
+}
+
+static int display_error(const char *message)
+{
+    return write_text(STDERR_FILENO, message);
+}
+
+static int display_welcome(void)
+{
+    return write_text(STDOUT_FILENO, WELCOME_MESSAGE);
+}
+
+static int display_prompt(void)
+{
+    return write_text(STDOUT_FILENO, PROMPT);
+}
+
+/* Read one line and discard extra bytes if the buffer is full. */
+static enum ReadResult read_command(char *command, size_t capacity)
+{
+    size_t length = 0;
+    int overflow = 0;
+    char character;
+
+    while (1) {
+        ssize_t count = read(STDIN_FILENO, &character, 1);
+
+        if (count == -1 && errno == EINTR)
+            continue;
+
+        if (count == -1)
+            return READ_FAILED;
+
+        if (count == 0) {
+            if (length == 0 && !overflow)
+                return READ_EOF;
+            break;
+        }
+
+        if (character == '\n')
+            break;
+
+        if (length < capacity - 1)
+            command[length++] = character;
+        else
+            overflow = 1;
+    }
+
+    command[length] = '\0';
+
+    return overflow ? READ_TOO_LONG : READ_OK;
+}
+
+static int wait_for_child(pid_t pid)
+{
+    while (waitpid(pid, NULL, 0) == -1) {
+        if (errno != EINTR)
+            return -1;
+    }
+
+    return 0;
+}
+
+static void run_child(const char *command)
+{
+    execlp(command, command, (char *)NULL);
+
+    /* We only reach this point if exec fails. */
+    int code = errno == ENOENT ? EXEC_NOT_FOUND : EXEC_CANNOT_RUN;
+
+    if (display_error("Error: command execution failed.\n") == -1)
+        _exit(EXIT_FAILURE);
+
+    _exit(code);
+}
+
+static int execute_command(const char *command)
+{
+    pid_t pid = fork();
+
+    if (pid == -1)
+        return display_error("Error: fork failed.\n");
+
+    if (pid == 0)
+        run_child(command);
+
+    if (wait_for_child(pid) == -1) {
+        (void)display_error("Error: waitpid failed.\n");
+        return -1;
+    }
+
+    return 0;
+}
+
+static int shell_loop(void)
+{
+    char command[BUFFER_SIZE];
+
+    while (1) {
+        if (display_prompt() == -1)
+            return -1;
+
+        enum ReadResult result =
+            read_command(command, sizeof(command));
+
+        if (result == READ_FAILED) {
+            (void)display_error("Error: read failed.\n");
+            return -1;
+        }
+
+        if (result == READ_TOO_LONG) {
+            if (display_error("Error: command too long.\n") == -1)
+                return -1;
+            continue;
+        }
+
+        if (result == READ_EOF) {
+            if (write_text(STDOUT_FILENO, "\n") == -1)
+                return -1;
+            break;
+        }
+
+        if (strncmp(command, "exit", sizeof("exit")) == 0)
+            break;
+
+        if (command[0] == '\0')
+            continue;
+
+        if (execute_command(command) == -1)
+            return -1;
+    }
+
+    return write_text(STDOUT_FILENO, BYE_MESSAGE);
+}
+
+int main(void)
+{
+    if (display_welcome() == -1 || shell_loop() == -1)
+        return EXIT_FAILURE;
+
+    return EXIT_SUCCESS;
+}
