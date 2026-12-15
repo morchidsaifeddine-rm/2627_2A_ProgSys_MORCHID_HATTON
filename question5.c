@@ -8,8 +8,7 @@
 #include <time.h>
 
 #define BUFFER_SIZE 1024
-#define EXEC_NOT_FOUND 127
-#define EXEC_CANNOT_RUN 126
+#define EXEC_FAILURE 1
 #define NUMBER_BUFFER_SIZE 32
 #define DECIMAL_BASE 10
 #define NS_PER_SECOND 1000000000LL
@@ -162,12 +161,9 @@ static void run_child(const char *command)
     execlp(command, command, (char *)NULL);
 
     /* We only reach this point if exec fails. */
-    int code = errno == ENOENT ? EXEC_NOT_FOUND : EXEC_CANNOT_RUN;
+    (void)display_error("Error: command execution failed.\n");
 
-    if (display_error("Error: command execution failed.\n") == -1)
-        _exit(EXIT_FAILURE);
-
-    _exit(code);
+    _exit(EXEC_FAILURE);
 }
 
 /* Convert the full interval, including a possible second boundary. */
