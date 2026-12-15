@@ -90,9 +90,35 @@ on avait déterminé ces valeurs dans le début de notre coe.
 
 Question 5) 
 
+On prend l'heure deux fois une fois quand la commande se lance et une fois quand elle a finit et on fait donc arrivéé - départ 
+c'est a dire avant le fork et après le waitpid
 
 
 
+Mesure dans `execute_command` :
+```c
+clock_gettime(CLOCK_MONOTONIC, &start);
+
+pid_t pid = fork();
+...
+wait_for_child(pid, &last->status);
+
+clock_gettime(CLOCK_MONOTONIC, &end);
+last->elapsed_ms = elapsed_ms(start, end);
+```
+
+Conversion en millisecondes :
+```c
+long long seconds     = end.tv_sec  - start.tv_sec;
+long long nanoseconds = end.tv_nsec - start.tv_nsec;
+
+return (seconds * NS_PER_SECOND + nanoseconds) / NS_PER_MS;
+```
+
+Affichage dans `display_prompt` :
+```c
+write_text(STDOUT_FILENO, "|");
+write_number(last->elapsed_ms);
+write_text(STDOUT_FILENO, "ms] % ");
  
-
  
