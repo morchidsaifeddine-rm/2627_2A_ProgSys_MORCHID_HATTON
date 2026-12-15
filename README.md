@@ -1,4 +1,5 @@
-Compte rendu programmation systeme 08/12/2026 
+Compte rendu programmation systeme 08/12/2026 et 15/12/20265
+POURCENTAGE D'IA UTILISE POUR CE TP : EXPLICATION / COMPREHENSION = 80%, CODE = 40%
 
 Question 1) le but est d'afficher le message à partir du prompt enseah% 
 
