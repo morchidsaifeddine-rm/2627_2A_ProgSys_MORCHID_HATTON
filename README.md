@@ -109,7 +109,7 @@ Affichage dans `display_prompt` :
 ```c
 write_text(STDOUT_FILENO, "|");
 write_number(last->elapsed_ms);
-write_text(STDOUT_FILENO, "ms] % ");
+write_text(STDOUT_FILENO, "ms] % ");'''
 
 
 
